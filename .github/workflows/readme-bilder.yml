@@ -1,5 +1,5 @@
 # dbDash – README-Bilder auf Windows erzeugen (npm run screenshots) und NEUE Bilder nach main committen.
-# Läuft, wenn sich die Bilderliste (video/screenshots.js) ändert, oder von Hand: Actions → README-Bilder → Run workflow.
+# Läuft, wenn sich die Bilderliste (video/screenshots.js) oder die Bühne (video/studio.html) ändert, oder von Hand: Actions → README-Bilder → Run workflow.
 # Vorhandene Bilder werden nicht ersetzt (sie wären bei jedem Lauf leicht anders → nur unnötige Commits).
 # Alle Bilder neu: Bilder in docs/img löschen, pushen – dann entstehen sie hier neu.
 name: README-Bilder
@@ -7,7 +7,7 @@ name: README-Bilder
 on:
   push:
     branches: [main]
-    paths: [video/screenshots.js, .github/workflows/readme-bilder.yml]
+    paths: [video/screenshots.js, video/studio.html, .github/workflows/readme-bilder.yml]
   workflow_dispatch:
 
 permissions:

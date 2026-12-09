@@ -113,7 +113,7 @@
   document.getElementById('mark').innerHTML = LOGO(46) + 'dbDash <small>dannerbam Dash</small>';
 
   // Overlays als eingebettete Seiten aus dem laufenden dbDash (Breite × Höhe der Seite)
-  const OVERLAYS = { standings: [830, 540], relative: [430, 260], inputs: [600, 110], delta: [380, 125], dash: [860, 495], radar: [220, 302], control: [560, 830] };
+  const OVERLAYS = { standings: [830, 540], relative: [430, 260], inputs: [600, 110], delta: [380, 125], dash: [860, 495], radar: [220, 302], chat: [360, 340], control: [560, 830] };
   const PORT = new URLSearchParams(location.search).get('port') || 8182; // dbDash der Aufnahme
   const stage = document.getElementById('stage');
   for (const [id, [w, h]] of Object.entries(OVERLAYS)) {
