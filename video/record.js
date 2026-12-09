@@ -45,7 +45,8 @@ async function main() {
   const userData = path.join(os.tmpdir(), 'dbdash-video-userdata');
   fs.rmSync(userData, { recursive: true, force: true });
   fs.mkdirSync(userData, { recursive: true });
-  fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify({ demo: true, visible: false, port: PORT, lang: 'de' }) // Bilder und Video immer auf Deutsch (auch auf englischem Windows, z. B. bei GitHub));
+  // Bilder und Video immer auf Deutsch (auch auf englischem Windows, z. B. bei GitHub)
+  fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify({ demo: true, visible: false, port: PORT, lang: 'de' }));
   const env = { ...process.env, DBDASH_USERDATA: userData };
   delete env.ELECTRON_RUN_AS_NODE;
   const dbdash = spawn(process.execPath, [ROOT], { env, stdio: 'ignore' });
