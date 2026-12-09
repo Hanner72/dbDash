@@ -27,7 +27,7 @@ jobs:
       - run: npm ci
       - name: Bilder erzeugen
         shell: bash
-        run: npm run screenshots 2>&1 | tee shots.log; test ${PIPESTATUS[0]} -eq 0 || { echo "::error title=README-Bilder::$(tail -5 shots.log | tr '\n' ' ')"; exit 1; }
+        run: set +e +o pipefail; npm run screenshots 2>&1 | tee shots.log; test ${PIPESTATUS[0]} -eq 0 || { echo "::error title=README-Bilder::$(tail -5 shots.log | tr '\n' ' ')"; exit 1; }
       - name: Neue Bilder nach main
         shell: bash
         run: |

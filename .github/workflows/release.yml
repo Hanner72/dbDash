@@ -61,7 +61,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 10
         shell: bash
-        run: npm run screenshots 2>&1 | tee shots.log; test ${PIPESTATUS[0]} -eq 0 || { echo "::warning title=README-Bilder::$(tail -5 shots.log | tr '\n' ' ')"; exit 1; }
+        run: set +e +o pipefail; npm run screenshots 2>&1 | tee shots.log; test ${PIPESTATUS[0]} -eq 0 || { echo "::warning title=README-Bilder::$(tail -5 shots.log | tr '\n' ' ')"; exit 1; }
 
       - name: Neue README-Bilder nach main
         if: steps.v.outputs.skip == 'false'
