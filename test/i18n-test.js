@@ -28,7 +28,7 @@ for (const [code, dict] of Object.entries(langs)) {
 const files = [...fs.readdirSync(path.join(ROOT, 'web')).filter((f) => /\.(html|js)$/.test(f)).map((f) => path.join(ROOT, 'web', f)),
   ...fs.readdirSync(path.join(ROOT, 'src')).map((f) => path.join(ROOT, 'src', f))];
 const used = new Set();
-const PREFIX = '(?:common|ov|lap|rel|delta|col|colh|st|tyre|page|dash|unit|dmg|warn|flag|side|act|opt|joy|tray|err|upd|ctl)';
+const PREFIX = '(?:common|chat|ov|lap|rel|delta|col|colh|st|tyre|page|dash|unit|dmg|warn|flag|side|act|opt|joy|tray|err|upd|ctl)';
 for (const f of files) {
   const s = fs.readFileSync(f, 'utf8');
   for (const m of s.matchAll(new RegExp(`(?:data-i18n(?:-html|-title)?=")(${PREFIX}\\.[\\w.]+)"`, 'g'))) used.add(m[1]);
@@ -41,9 +41,10 @@ for (const k of list(/DASH_PAGE_KEYS = \[([^\]]+)\]/)) used.add('page.' + k);
 for (const k of list(/STANDINGS_COL_LIST = \[([^\]]+)\]/)) { used.add('col.' + k); used.add('colh.' + k); }
 used.add('colh.pos');
 for (const k of list(/const ACTIONS = \[([^\]]+)\]/)) used.add('act.' + k);
-for (const k of ['relative', 'standings', 'inputs', 'delta', 'dash', 'radar']) used.add('ov.' + k);
+for (const k of ['relative', 'standings', 'inputs', 'delta', 'dash', 'radar', 'chat']) used.add('ov.' + k);
 for (const n of [33, 34, 35, 36]) used.add('joy.hat' + n);
 for (const k of ['check', 'install']) used.add('upd.err.' + k);
+for (const k of ['off', 'connecting', 'joined', 'notfound', 'error']) used.add('chat.st.' + k);
 
 // keine Schlüssel: Dateinamen und Präfixe, an die erst noch etwas angehängt wird
 for (const k of [...used]) if (/\.(html|js|json|svg|png)$/.test(k) || k === 'joy.hat') used.delete(k);

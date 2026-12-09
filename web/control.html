@@ -38,6 +38,11 @@
   .cols > div.single { grid-template-columns: 1fr; gap: 3px; }
   .cols > div.single select { min-width: 92px; }
   .cols input { accent-color: var(--accent); width: 15px; height: 15px; }
+  /* Texteingabe (z. B. Twitch-Kanal) */
+  .cols label.txt { flex-wrap: wrap; }
+  .cols label.txt input { width: 170px; height: auto; margin-left: auto; background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 4px 8px; font: inherit; font-size: 12px; }
+  .cols label.txt small { flex-basis: 100%; text-align: right; font-size: 11px; color: var(--dim); }
+  .cols label.txt small.ok { color: var(--accent); } .cols label.txt small.bad { color: var(--bad); }
   /* Spalten sortieren: ziehen oder ▲/▼ */
   .sortlist { display: flex !important; flex-direction: column; gap: 3px !important; }
   .srt { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; background: rgba(255,255,255,.04); border: 1px solid transparent; }
@@ -316,8 +321,20 @@
     document.querySelectorAll('[data-order]').forEach(renderOrder);
     document.querySelectorAll('[data-opt]').forEach((el) => {
       const v = el.dataset.opt.split('.').reduce((o, k) => (o == null ? o : o[k]), cfg);
-      if (el.type === 'checkbox') el.checked = v !== false; else el.value = String(v);
+      if (el.type === 'checkbox') el.checked = v !== false;
+      else if (el !== document.activeElement) el.value = String(v); // nicht beim Tippen überschreiben
     });
+    renderTwitch();
+  }
+
+  // Twitch-Chat: Verbindungsstatus unter dem Kanal-Feld
+  function renderTwitch() {
+    const el = document.querySelector('[data-status=twitch]');
+    if (!el) return;
+    const tw = cfgMsg.twitch || {};
+    const k = tw.demo ? 'chat.stDemo' : !tw.channel ? 'chat.stOff' : 'chat.st.' + tw.status;
+    el.className = tw.status === 'joined' ? 'ok' : ['notfound', 'error'].includes(tw.status) && tw.channel ? 'bad' : '';
+    el.textContent = t(k, { ch: '#' + (tw.channel || '') });
   }
 
   // Sortierbare Spaltenliste (z. B. Standings): Reihenfolge per Ziehen oder ▲/▼, Häkchen = Spalte anzeigen
@@ -413,6 +430,8 @@
         ${ovOpts[o.id] && ovOpts[o.id].order ? `<div class="cols"><span>${ovOpts[o.id].title}</span><div class="sortwrap"><div class="sortlist" data-order="${o.id}"></div><div class="sorthint">${t('ctl.sortHint')}</div></div></div>` : ''}
         ${ovOpts[o.id] && !ovOpts[o.id].order ? `<div class="cols"><span>${ovOpts[o.id].title}</span><div class="${ovOpts[o.id].single ? 'single' : ''}">${ovOpts[o.id].items.map((it) => it.type === 'select'
           ? `<label>${it.label} <select data-opt="${it.path}">${it.options.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>`
+          : it.type === 'text'
+          ? `<label class="txt">${it.label} <input type="text" spellcheck="false" data-opt="${it.path}" placeholder="${esc(it.placeholder || '')}">${it.status ? `<small data-status="${it.status}"></small>` : ''}</label>`
           : `<label><input type="checkbox" data-opt="${it.path}"> ${it.label}</label>`).join('')}</div></div>` : ''}
         <div class="url"><input readonly value="${base}${o.file}"><button class="small cp">${t('ctl.copy')}</button><button class="small op">${t('ctl.open')}</button></div>
       </div>`).join('');
@@ -429,7 +448,8 @@
       box.querySelector('.op').onclick = () => send({ cmd: 'openUrl', url });
     }
     document.querySelectorAll('[data-opt]').forEach((el) => {
-      el.onchange = () => set(el.dataset.opt, el.type === 'checkbox' ? el.checked : (isNaN(Number(el.value)) ? el.value : Number(el.value)));
+      el.onchange = () => set(el.dataset.opt, el.type === 'checkbox' ? el.checked : el.type === 'text' ? el.value.trim() : (isNaN(Number(el.value)) ? el.value : Number(el.value)));
+      if (el.type === 'text') el.onkeydown = (e) => { if (e.key === 'Enter') el.blur(); };
     });
   }
 

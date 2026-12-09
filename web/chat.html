@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Twitch Chat</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  #root { width: var(--cw, 360px); height: var(--ch, 340px); transition: background-color .6s, border-color .6s; }
+  /* keine neuen Nachrichten: Hintergrund ganz weg, nur noch leer und durchsichtig */
+  body.quiet:not(.edit) #root { background-color: transparent; border-color: transparent; }
+  body.quiet:not(.edit) .pw-mark { opacity: 0; }
+  #list {
+    position: absolute; inset: 0; padding: 8px 10px; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: flex-end; gap: 3px;
+    /* oben weich auslaufen lassen, statt Zeilen hart abzuschneiden */
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px);
+  }
+  .pw-mark { top: 6px; bottom: auto; } /* Logo oben, damit es die neueste Zeile nicht verdeckt */
+  .msg {
+    font-size: 15px; line-height: 21px; overflow-wrap: anywhere;
+    /* lesbar auch ganz ohne Hintergrund (OBS über dem Spielbild) */
+    text-shadow: 0 1px 2px rgba(0,0,0,.95), 0 0 4px rgba(0,0,0,.7);
+    transition: opacity .8s;
+  }
+  .msg.old { opacity: 0; }
+  .msg .n { font-weight: 700; }
+  .msg .n::after { content: ':'; color: var(--text); font-weight: 400; margin-right: 5px; }
+  .msg.act .n::after { content: ''; }
+  .msg.act .tx { font-style: italic; }
+  .msg img { height: 24px; vertical-align: middle; margin: -4px 1px -2px; }
+  .b {
+    display: inline-block; min-width: 15px; height: 15px; line-height: 15px; margin-right: 3px; padding: 0 2px;
+    border-radius: 3px; font-size: 10px; font-weight: 700; text-align: center; color: #fff; vertical-align: 1px; text-shadow: none;
+  }
+  .b.broadcaster { background: #e91916; } .b.moderator { background: #00ad03; } .b.vip { background: #e005b9; } .b.subscriber { background: #8a4dff; }
+  body.nobadges .b { display: none; }
+  .note { position: absolute; left: 10px; right: 26px; z-index: 3; top: 8px; font-size: 12px; color: var(--dim); text-shadow: 0 1px 2px #000; }
+  .note b { color: var(--accent); }
+  .note:empty { display: none; }
+</style>
+</head>
+<body data-overlay="chat" data-always>
+<div id="root" class="panel">
+  <div id="list"></div>
+  <div class="note" id="note"></div>
+</div>
+<script src="common.js"></script>
+<script>
+  const list = document.getElementById('list');
+  const note = document.getElementById('note');
+  const MAX = 50;
+  const BADGE = { broadcaster: 'B', moderator: 'M', vip: 'V', subscriber: 'S' };
+  let fade = 60, info = {};
+
+  // Namensfarbe: ohne eigene Farbe eine feste aus dem Namen, zu dunkle Farben aufhellen (dunkler Hintergrund)
+  const PALETTE = ['#ff7f50', '#1e90ff', '#9acd32', '#daa520', '#00ced1', '#ff69b4', '#b57bff', '#3ddc84', '#ff5a5a', '#5f9ea0'];
+  function nameColor(m) {
+    let c = m.color;
+    if (!c) { let h = 0; for (const ch of m.login || m.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; c = PALETTE[h % PALETTE.length]; }
+    const n = parseInt(c.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    if (lum >= 0.45) return c;
+    const k = (0.45 - lum) / (1 - lum) + 0.15; // Richtung Weiß mischen
+    return `rgb(${Math.round(r + (255 - r) * k)},${Math.round(g + (255 - g) * k)},${Math.round(b + (255 - b) * k)})`;
+  }
+
+  function el(m) {
+    const d = document.createElement('div');
+    d.className = 'msg' + (m.action ? ' act' : '');
+    d.dataset.id = m.id;
+    d.dataset.time = Date.now(); // Ausblenden ab Ankunft hier (Uhr des Overlays)
+    const col = nameColor(m);
+    const badges = (m.badges || []).map((b) => `<span class="b ${b}">${BADGE[b] || ''}</span>`).join('');
+    const text = (m.parts || []).map((p) => (p.e
+      ? `<img src="https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(p.e)}/default/dark/2.0" alt="${PW.esc(p.t)}" title="${PW.esc(p.t)}">`
+      : PW.esc(p.t))).join('');
+    d.innerHTML = `${badges}<span class="n" style="color:${col}">${PW.esc(m.name)}</span><span class="tx"${m.action ? ` style="color:${col}"` : ''}>${text}</span>`;
+    return d;
+  }
+
+  function add(msgs) {
+    for (const m of msgs) list.appendChild(el(m));
+    while (list.children.length > MAX) list.firstElementChild.remove();
+    // was oben aus dem Fenster ragt, braucht niemand mehr
+    // (Inhalt ist unten verankert → was oben herausragt, liegt oberhalb von 0)
+    let f;
+    while ((f = list.firstElementChild) && f.offsetTop + f.offsetHeight < 0) f.remove();
+    tidy();
+  }
+
+  // ältere Nachrichten ausblenden (fade = Sekunden, 0 = nie) und danach entfernen
+  function tidy() {
+    const now = Date.now();
+    let visible = 0;
+    for (const d of [...list.children]) {
+      const age = (now - d.dataset.time) / 1000;
+      if (fade > 0 && age > fade + 1) { d.remove(); continue; }
+      if (fade > 0 && age > fade) d.classList.add('old'); else visible++;
+    }
+    document.body.classList.toggle('quiet', !visible && !note.textContent);
+  }
+  setInterval(tidy, 1000);
+
+  PW.onMessage('chat', (m) => {
+    if (m.reset) { list.textContent = ''; add(m.list || []); }
+    if (m.add) add(m.add);
+    if (m.del) for (const id of m.del) { const d = list.querySelector(`[data-id="${CSS.escape(id)}"]`); if (d) d.remove(); }
+    tidy();
+  });
+
+  // Hinweis oben: Kanal fehlt / verbindet / nicht gefunden
+  function renderNote() {
+    const ch = info.channel ? '<b>#' + PW.esc(info.channel) + '</b>' : '';
+    let k = '';
+    if (info.demo) k = '';
+    else if (!info.channel) k = 'chat.noChannel';
+    else if (info.status === 'connecting') k = 'chat.connecting';
+    else if (info.status === 'notfound') k = 'chat.notFound';
+    else if (info.status === 'error') k = 'chat.error';
+    PW.html(note, k ? PW.t(k, { ch }) : '');
+    tidy();
+  }
+
+  PW.onConfig((cfg, msg) => {
+    fade = Number(cfg.chatFade) || 0;
+    const r = document.documentElement.style;
+    r.setProperty('--cw', (cfg.chatWidth || 360) + 'px');
+    r.setProperty('--ch', (cfg.chatHeight || 340) + 'px');
+    document.body.classList.toggle('nobadges', cfg.chatBadges === false);
+    info = msg.twitch || {};
+    renderNote();
+  });
+</script>
+</body>
+</html>

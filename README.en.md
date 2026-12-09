@@ -8,7 +8,7 @@
 
 **Free overlays for iRacing, ACC & more – made by a sim racer for sim racers.**
 
-Relative · Standings · Dashboard · Radar · Inputs · Delta – easy on your FPS and also usable as OBS browser sources.
+Relative · Standings · Dashboard · Radar · Inputs · Delta · Twitch chat – easy on your FPS and also usable as OBS browser sources.
 
 [![License: CC BY-NC-ND 4.0](https://img.shields.io/badge/License-CC%20BY--NC--ND%204.0-c6ff3d?style=flat-square)](https://creativecommons.org/licenses/by-nc-nd/4.0/)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-ffb347?style=flat-square)
@@ -122,7 +122,26 @@ Every column can be **switched on or off and moved freely** in the settings wind
   </tr>
 </table>
 
-All overlays hide automatically while the engine is not running (can be turned off).
+### Twitch chat
+
+<table>
+  <tr>
+    <td width="34%" valign="top"><img src="docs/img/chat.png" alt="Twitch chat"></td>
+    <td valign="top">
+
+**Twitch chat** – your chat as a transparent overlay on top of the game, so you don't miss anything while driving.
+
+- just enter your **channel name** (or twitch.tv link) in the settings window – **no login**, dbDash only reads along
+- name colours, **emotes** and badges (streamer, mod, VIP, sub) · `/me` messages in italics
+- older messages **fade out** (15 s to 5 min, or never); with no new messages the background disappears too
+- messages deleted by moderators and banned users disappear from the overlay as well
+- adjustable width and height · stays visible even without a running game · off by default
+
+</td>
+  </tr>
+</table>
+
+All overlays (except the Twitch chat) hide automatically while the engine is not running (can be turned off).
 
 ## Installation
 
@@ -153,7 +172,7 @@ All overlays hide automatically while the engine is not running (can be turned o
 <img src="docs/img/einstellungen.png" width="360" align="right" alt="Settings window">
 
 In the **settings window** you switch each overlay on or off and set its **size** and **background opacity**. You also
-choose the language, the standings columns, the dashboard pages (left / right / off), the radar range and the unit
+choose the language, the standings columns, the dashboard pages (left / right / off), the radar range, the Twitch channel and the unit
 (km/h or mph). Positions and settings are saved (`%APPDATA%\dbDash\settings.json`).
 
 **Keys & wheel buttons:** every action can be reassigned: click “Assign” and press a key or a button on your wheel /
@@ -212,6 +231,7 @@ size:
 | Delta | `http://127.0.0.1:8182/delta.html` | 380 × 130 |
 | Dashboard | `http://127.0.0.1:8182/dash.html` | 860 × 500 |
 | Radar | `http://127.0.0.1:8182/radar.html` | 220 × 300 |
+| Twitch chat | `http://127.0.0.1:8182/chat.html` | 360 × 340 (as set) |
 
 Sizes depend on the number of rows and columns – adjust if needed.
 

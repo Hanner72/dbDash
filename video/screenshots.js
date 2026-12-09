@@ -17,6 +17,7 @@ module.exports = [
   { file: 'standings.png', layout: { standings: [100, 60, 1.4] }, crop: ['standings'], plain: true },
   { file: 'relative.png', layout: { relative: [200, 100, 1.6] }, crop: ['relative'], plain: true },
   { file: 'radar.png', layout: { radar: [300, 60, 1.6] }, set: { radarAutoHide: false, radarRange: 10 }, crop: ['radar'], plain: true, waitRadar: true },
+  { file: 'chat.png', layout: { chat: [300, 80, 1.6] }, crop: ['chat'], photo: true },
   { file: 'inputs-delta.png', layout: { inputs: [200, 100, 1.5], delta: [200, 330, 1.5] }, set: { radarAutoHide: true }, crop: ['inputs', 'delta'], plain: true },
   // Overlay-Fenster sind in der Aufnahme-Kopie ausgeschaltet (sonst gehen sie auf deinem Bildschirm auf) – im Bild „an“ zeigen
   { file: 'einstellungen.png', layout: { control: [200, 40, 1.2] }, crop: ['control'], plain: true,

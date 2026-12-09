@@ -8,7 +8,7 @@ hauptsächlich PHP/HTML/MySQL – Erklärungen daher praxisnah, ohne Node/Electr
 ## Befehle
 - `npm install` – Abhängigkeiten (Node.js ≥ 22.12, getestet mit v24)
 - `npm start` – App aus dem Quellcode starten (Demo-Modus läuft beim ersten Start)
-- `npm test` – Tests: SDK-Parser, ACC, Joystick, Abstände (+ Live-Zeitnahme), Incidents, Radar, Standings-Spalten, Zeiten (`test/*.js`, reines Node, kein Framework)
+- `npm test` – Tests: SDK-Parser, ACC, Joystick, Abstände (+ Live-Zeitnahme), Incidents, Radar, Standings-Spalten, Zeiten, Twitch-Chat (`test/*.js`, reines Node, kein Framework)
 - `npm run build` – fertiges Programm: `dist\dbDash\dbDash.exe` + ZIP (`build/build.js`)
 - `npm run video` – Vorstellungsvideo aufnehmen: `video/record.js` startet dbDash mit eigener Einstellungs-Kopie
   (`DBDASH_USERDATA` = Ordner im Temp, Demo an – APPDATA umbiegen wirkt bei Electron nicht!), spielt `video/scenes.js` auf der Bühne `video/studio.html` ab → `video/out/`
@@ -29,7 +29,7 @@ hauptsächlich PHP/HTML/MySQL – Erklärungen daher praxisnah, ohne Node/Electr
 - **Overlays = normale HTML/CSS/JS-Seiten** in `web/` (im fertigen Programm offen unter `resources\web`).
   Jede Seite bindet `common.css` + `common.js` ein und bekommt den Zustand per WebSocket: `PW.onState((st, cfg) => …)`.
   Dieselben Seiten laufen als transparente Overlay-Fenster und als OBS-Browserquelle.
-  Overlays: `relative`, `standings`, `inputs`, `delta`, `dash` (Dashboard), `radar` (Ghost); Einstellungen: `control.html`.
+  Overlays: `relative`, `standings`, `inputs`, `delta`, `dash` (Dashboard), `radar` (Ghost), `chat` (Twitch); Einstellungen: `control.html`.
 - **Mehrere Spiele**: `GAMES` in main.js (iRacing, ACC) – der Reihe nach gesucht, das zuletzt gefundene zuerst. Jedes Spiel
   liefert `{data, session, caps}` im iRacing-Format (gleiche Variablennamen), damit state.js unverändert bleibt; `caps`
   sagt, was fehlt (iRating, license, incidents, flags, tyres, damage) → Overlays blenden das aus.
@@ -84,6 +84,12 @@ hauptsächlich PHP/HTML/MySQL – Erklärungen daher praxisnah, ohne Node/Electr
   `DriverCarEstLapTime`). Relative/Abstände: Streckenanteil (CarIdxEstTime / CarClassEstLapTime) × EIGENE Rundenzeit,
   beide gleich gerechnet. Test: `test/times-test.js`. Fehlersuche mit echten Daten: Einstellungsfenster →
   „Diagnose-Mitschnitt“ (60 s, Datei in Dokumente, `recordDiag` in main.js).
+- **Twitch-Chat** (`src/twitch.js`, `web/chat.html`): Hauptprozess liest den Chat anonym per IRC-WebSocket
+  (`justinfan…`, nur lesen, Tags für Farbe/Abzeichen/Emotes), Verlauf `chatLog` (50) in main.js, Overlays bekommen
+  `{type:'chat', reset|add|del}` sofort (nicht im Takt, `PW.onMessage`). Emote-Stellen = Unicode-Codepunkte. Kanal
+  `cfg.twitchChannel` (`parseChannel`, auch Links), ohne ROOMSTATE nach 10 s = „nicht gefunden“. Overlay mit
+  `<body data-always>` = nicht bei „kein Spiel“/Motor aus ausblenden. Demo-Modus ohne Kanal = Demo-Chat. Anfangs aus,
+  Hintergrund 35 %, ohne sichtbare Nachrichten ganz durchsichtig. Emote-Bilder von static-cdn.jtvnw.net. Test: `test/twitch-test.js`.
 - Radar: iRacing liefert keine seitliche Position, nur Streckenabstand + `CarLeftRight` (Spotter).
   Reichweite (`radarRange`, 1–80 m) = Lücke Stoßstange zu Stoßstange (feste Länge 4,7 m, iRacing liefert keine);
   Radar erscheint nur bei Lücke ≤ Reichweite oder Spotter-Meldung, ohne Verzögerung aus; in Qualifikation aus.
@@ -141,6 +147,7 @@ erzeugt). Name „dbDash“ (ausgeschrieben „dannerbam Dash“, früher „Tri
 grün #c6ff3d, mittlerer hellorange #ffb347, grün 37 %. Exe heißt `dbDash.exe`.
 
 ## Versionsstand
+2.6.0 – Twitch-Chat-Overlay (anonym, Emotes, Abzeichen, Ausblenden, Moderation, Demo-Chat), auch als OBS-Quelle.
 2.5.1 – Battle-Seite (vorher Abstände): Zeitabstand live (Zeitnahme, 30 Hz, auch im Training) + Δ zur letzten Runde, Radar-Seitenspur, Standings-Zeiten aus Session-Ergebnissen.
 2.5.0 – Mehrere Spiele: ACC (Shared Memory + Broadcasting), Spalten je Spiel ausgeblendet, Untertitel „für iRacing, ACC & mehr“.
 2.4.2 – Prognose/Delta mit Session-Referenz statt ewiger Bestzeit, Abstände = Relative mit eigener Rundenzeit, Diagnose-Mitschnitt.

@@ -16,6 +16,7 @@ const { RaceTracker } = require('./race');
 const { GapTracker, BattleTracker } = require('./gaps');
 const { Joysticks } = require('./joystick');
 const { Updater } = require('./updater');
+const { TwitchChat, DemoChat, parseChannel } = require('./twitch');
 
 const VERSION = require('../package.json').version;
 // Im fertigen Programm liegen die Overlays offen im Ordner resources/web (frei anpassbar)
@@ -67,6 +68,8 @@ const OVERLAYS = [
   { id: 'delta', file: 'delta.html', x: 760, y: 60 },
   { id: 'dash', file: 'dash.html', x: 980, y: 560 },
   { id: 'radar', file: 'radar.html', x: 1640, y: 180 },
+  // Twitch-Chat: neu, daher anfangs aus; fast durchsichtig (Hintergrund 35 %)
+  { id: 'chat', file: 'chat.html', x: 1500, y: 620, enabled: false, bg: 0.35 },
 ];
 // Module des Dashboards
 const DASH_MODULES = { shift: true };
@@ -87,6 +90,10 @@ const DEFAULT_BINDINGS = {
 };
 // Radar-Reichweite: Lücke Stoßstange zu Stoßstange in Metern
 const RADAR_RANGES = [1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 40, 60, 80];
+// Twitch-Chat: Breite/Höhe in Pixeln, Ausblenden nach Sekunden (0 = nie)
+const CHAT_WIDTHS = [280, 320, 360, 420, 480, 560];
+const CHAT_HEIGHTS = [160, 220, 280, 340, 420, 520, 640];
+const CHAT_FADES = [0, 15, 30, 60, 120, 300];
 // Spalten der Standings: ein-/ausschaltbar und in der Reihenfolge frei verschiebbar (Platz steht immer vorne,
 // Fahrer ist immer sichtbar). Reihenfolge hier = Standard.
 const STANDINGS_COL_LIST = ['gain', 'start', 'number', 'flag', 'name', 'car', 'tyre', 'pit', 'license', 'iRating', 'irDelta', 'incidents', 'last', 'best', 'gap']
@@ -114,6 +121,12 @@ const OVERLAY_OPTIONS = {
   radar: { title: 'opt.options', items: [
     check('radarAutoHide', 'opt.radarAutoHide'),
     { path: 'radarRange', label: 'opt.radarRange', type: 'select', options: RADAR_RANGES.map((m) => [m, m + ' m']), raw: true }] },
+  chat: { title: 'opt.options', single: true, items: [
+    { path: 'twitchChannel', label: 'opt.chatChannel', type: 'text', placeholder: 'opt.chatChannelPh', status: 'twitch' },
+    { path: 'chatWidth', label: 'opt.chatWidth', type: 'select', options: CHAT_WIDTHS.map((w) => [w, w + ' px']), raw: true },
+    { path: 'chatHeight', label: 'opt.chatHeight', type: 'select', options: CHAT_HEIGHTS.map((h) => [h, h + ' px']), raw: true },
+    { path: 'chatFade', label: 'opt.chatFade', type: 'select', options: CHAT_FADES.map((f) => [f, f ? 'opt.chatFadeSec' : 'opt.chatFadeNever']), vars: true },
+    check('chatBadges', 'opt.chatBadges')] },
 };
 
 const DEFAULTS = {
@@ -132,11 +145,16 @@ const DEFAULTS = {
   bindings: DEFAULT_BINDINGS,
   radarRange: 40,
   radarAutoHide: true,
+  twitchChannel: '',
+  chatWidth: 360,
+  chatHeight: 340,
+  chatFade: 60,
+  chatBadges: true,
   editMode: false,
   visible: true,
   relativeRows: 4,
   standingsRows: 14,
-  overlays: Object.fromEntries(OVERLAYS.map((o) => [o.id, { enabled: o.enabled !== false, x: o.x, y: o.y, scale: 1, bg: 0.82 }])),
+  overlays: Object.fromEntries(OVERLAYS.map((o) => [o.id, { enabled: o.enabled !== false, x: o.x, y: o.y, scale: 1, bg: o.bg ?? 0.82 }])),
 };
 let cfgPath;
 let cfg;
@@ -224,6 +242,7 @@ function tick() {
   } else {
     ({ raw, source } = readGame());
   }
+  if (cfg.demo && !twitch.channel) demoChat.step(now); // Demo-Chat, solange kein Kanal eingetragen ist
   if (raw && raw.session && diag) recordDiag(raw);
   if (raw && raw.session) {
     try {
@@ -293,6 +312,7 @@ const TOPICS = {
   delta: { hz: 20, keys: ['player'] },
   dash: { hz: 30, keys: ['dash', 'player', 'session'] },
   radar: { hz: 30, keys: ['radar'] },
+  chat: { hz: 1, keys: [] }, // Nachrichten kommen sofort und einzeln (sendChat), nicht im Takt
   control: { hz: 1, keys: [] },
 };
 const TOPIC_ALL = { hz: 10, keys: null }; // unbekannte Seiten (z. B. eigene Overlays): alles, 10x pro Sekunde
@@ -350,6 +370,7 @@ function startServer() {
       clients.add(ws);
       ws.send(JSON.stringify(configMsg()));
       ws.send(stateMsg(ws.topic));
+      if (ws.topic === 'chat') ws.send(JSON.stringify({ type: 'chat', reset: true, list: chatLog }));
       ws.on('message', (m) => { try { handleCmd(JSON.parse(m)); } catch (e) { console.error(e); } });
       ws.on('close', () => clients.delete(ws));
     });
@@ -384,7 +405,8 @@ function translateOptions() {
   const out = {};
   for (const [id, o] of Object.entries(OVERLAY_OPTIONS)) {
     out[id] = { ...o, title: t(o.title) };
-    if (o.items) out[id].items = o.items.map((it) => ({ ...it, label: t(it.label), options: it.options && (it.raw ? it.options : it.options.map(([v, l]) => [v, t(l)])) }));
+    if (o.items) out[id].items = o.items.map((it) => ({ ...it, label: t(it.label), placeholder: it.placeholder && t(it.placeholder),
+      options: it.options && (it.raw ? it.options : it.options.map(([v, l]) => [v, t(l, it.vars ? { s: v } : undefined)])) }));
     if (o.order) out[id].order = { ...o.order, items: o.order.items.map(([k, l]) => [k, t(l)]) };
   }
   return out;
@@ -407,9 +429,10 @@ function configMsg() {
     games: GAMES.map(({ id, name }) => [id, name]),
     update: { ...updater.info, enabled: UPDATES_ENABLED },
     diag: diagStatus(),
+    twitch: { ...twitch.info(), demo: !!cfg.demo && !twitch.channel },
   };
 }
-function pushConfig() { broadcast(configMsg()); saveConfig(); applyWindows(); updateTray(); }
+function pushConfig() { demoChat.lang = currentLang(); broadcast(configMsg()); saveConfig(); applyWindows(); updateTray(); }
 
 function handleCmd(m) {
   switch (m.cmd) {
@@ -432,9 +455,21 @@ function handleCmd(m) {
         cfg.radarAutoHide = !!m.value;
       } else if (m.path === 'radarRange' && RADAR_RANGES.includes(Number(m.value))) {
         cfg.radarRange = Number(m.value);
+      } else if (m.path === 'twitchChannel') {
+        cfg.twitchChannel = parseChannel(m.value);
+        twitch.setChannel(cfg.twitchChannel);
+      } else if (m.path === 'chatWidth' && CHAT_WIDTHS.includes(Number(m.value))) {
+        cfg.chatWidth = Number(m.value);
+      } else if (m.path === 'chatHeight' && CHAT_HEIGHTS.includes(Number(m.value))) {
+        cfg.chatHeight = Number(m.value);
+      } else if (m.path === 'chatFade' && CHAT_FADES.includes(Number(m.value))) {
+        cfg.chatFade = Number(m.value);
+      } else if (m.path === 'chatBadges') {
+        cfg.chatBadges = !!m.value;
       } else if (['demo', 'units', 'editMode', 'visible', 'relativeRows', 'standingsRows', 'hideEngineOff', 'gpu', 'updateCheck'].includes(parts[0]) && parts.length === 1) {
         cfg[parts[0]] = m.value;
         if (parts[0] === 'demo' && m.value) demo = new Demo();
+        if (parts[0] === 'demo' && !m.value && !twitch.channel) resetChat(); // Demo-Nachrichten weg
       } else return;
       pushConfig();
       break;
@@ -498,6 +533,32 @@ function handleCmd(m) {
       break;
   }
 }
+
+// ---------------- Twitch-Chat ----------------
+// Der Hauptprozess liest den Chat (eine Verbindung für alle) und schickt jede Nachricht sofort an die Chat-Overlays.
+const CHAT_KEEP = 50; // so viele Nachrichten merken (für Overlays, die sich neu verbinden)
+let chatLog = [];
+function sendChat(msg) {
+  const s = JSON.stringify({ type: 'chat', ...msg });
+  for (const c of clients) if (c.readyState === 1 && c.topic === 'chat') c.send(s);
+}
+function addChat(m) {
+  chatLog.push(m);
+  if (chatLog.length > CHAT_KEEP) chatLog.shift();
+  sendChat({ add: [m] });
+}
+function resetChat() { chatLog = []; sendChat({ reset: true, list: [] }); }
+const twitch = new TwitchChat((ev) => {
+  if (ev.type === 'add') addChat(ev.msg);
+  else if (ev.type === 'del') { chatLog = chatLog.filter((m) => m.id !== ev.id); sendChat({ del: [ev.id] }); }
+  else if (ev.type === 'clear') {
+    // ganzer Chat geleert oder Nutzer gesperrt/getimeoutet: seine Nachrichten entfernen
+    const gone = chatLog.filter((m) => !(ev.user || ev.login) || m.user === ev.user || m.login === ev.login).map((m) => m.id);
+    chatLog = chatLog.filter((m) => !gone.includes(m.id));
+    sendChat({ del: gone });
+  } else if (ev.type === 'status' && cfg) broadcast(configMsg());
+});
+const demoChat = new DemoChat(addChat);
 
 // ---------------- Tasten & Lenkradknöpfe ----------------
 let joysticks = null;
@@ -722,6 +783,9 @@ app.whenReady().then(async () => {
   tray.on('click', openPanel);
   updateTray();
 
+  demoChat.lang = currentLang();
+  twitch.setChannel(cfg.twitchChannel);
+
   applyShortcuts();
   joysticks = new Joysticks(onJoyButton);
   joysticks.start();
@@ -760,7 +824,7 @@ app.whenReady().then(async () => {
 });
 
 app.on('before-quit', () => { quitting = true; saveConfigNow(); });
-app.on('will-quit', () => { globalShortcut.unregisterAll(); try { sdk.close(); } catch { } try { acc.close(); } catch { } });
+app.on('will-quit', () => { globalShortcut.unregisterAll(); twitch.close(); try { sdk.close(); } catch { } try { acc.close(); } catch { } });
 app.on('window-all-closed', (e) => { /* im Tray weiterlaufen */ });
 
 function saveConfigNow() {

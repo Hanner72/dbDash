@@ -2,7 +2,7 @@
 // Steuerbefehlen an dbDash und Sprechtext. Daraus erzeugt record.js Video, Sprechskript und YouTube-Kapitel.
 //
 // layout: { <overlay>: [x, y, zoom] } – Position (links oben, in Pixeln bei 1920×1080) und Vergrößerung.
-//         Nicht genannte Overlays sind ausgeblendet. Overlays: relative, standings, inputs, delta, dash, radar, control
+//         Nicht genannte Overlays sind ausgeblendet. Overlays: relative, standings, inputs, delta, dash, radar, chat, control
 // page:   Dashboard-Seite, die zu Szenenbeginn angezeigt wird (über /api/page/…)
 // set:    Einstellungen, die zu Szenenbeginn gesetzt werden (nur in der Video-Kopie der Einstellungen)
 // every:  [Sekunden, Aktion] – Aktion wiederholt auslösen (z. B. Seite umschalten wie per Lenkradknopf)
@@ -79,6 +79,10 @@ module.exports = [
   { id: 'obs', dur: 9, chapter: 'Für Streamer', layout: HUD, obs: true,
     kicker: 'Für Streamer', title: 'Auch als OBS-Browserquelle', sub: 'http://127.0.0.1:8182/dash.html – jedes Overlay hat seine eigene Adresse',
     speech: 'Für Streamer: Jedes Overlay gibt es auch als Browserquelle für OBS.' },
+
+  { id: 'chat', dur: 11, chapter: 'Twitch-Chat', layout: { chat: [1180, 300, 1.7], dash: [80, 300, 1] },
+    kicker: 'Für Streamer', title: 'Twitch-Chat im Spiel', sub: 'Durchsichtig über dem Spiel · ohne Anmeldung · Emotes, Abzeichen, Ausblenden nach Zeit',
+    speech: 'Und damit du beim Fahren nichts verpasst: Der Twitch-Chat als durchsichtiges Overlay. Kanalnamen eintragen, fertig – ganz ohne Anmeldung. Alte Nachrichten blenden sich nach einer einstellbaren Zeit aus.' },
 
   { id: 'perf', dur: 9, chapter: 'Leistung', layout: HUD,
     kicker: 'Leistung', title: 'Schont deine FPS', sub: 'Zeichnet nur, was sich ändert · niedrige Prozess-Priorität · im Test ca. 1 % CPU',

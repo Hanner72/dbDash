@@ -8,7 +8,7 @@
 
 **Kostenlose Overlays für iRacing, ACC & mehr – entwickelt von einem Simracer für Simracer.**
 
-Relative · Standings · Dashboard · Radar · Inputs · Delta – schonend für deine FPS und auch als OBS-Browserquelle.
+Relative · Standings · Dashboard · Radar · Inputs · Delta · Twitch-Chat – schonend für deine FPS und auch als OBS-Browserquelle.
 
 [![Lizenz: CC BY-NC-ND 4.0](https://img.shields.io/badge/Lizenz-CC%20BY--NC--ND%204.0-c6ff3d?style=flat-square)](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.de)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-ffb347?style=flat-square)
@@ -123,7 +123,26 @@ Jede Spalte lässt sich im Einstellungsfenster **ein- und ausschalten und frei v
   </tr>
 </table>
 
-Alle Overlays blenden sich automatisch aus, solange der Motor nicht läuft (abschaltbar).
+### Twitch-Chat
+
+<table>
+  <tr>
+    <td width="34%" valign="top"><img src="docs/img/chat.png" alt="Twitch-Chat"></td>
+    <td valign="top">
+
+**Twitch-Chat** – dein Chat als durchsichtiges Overlay über dem Spiel, damit du beim Fahren nichts verpasst.
+
+- einfach den **Kanalnamen** (oder den twitch.tv-Link) im Einstellungsfenster eintragen – **ohne Anmeldung**, dbDash liest nur mit
+- Namensfarben, **Emotes** und Abzeichen (Streamer, Mod, VIP, Abo) · `/me`-Nachrichten kursiv
+- ältere Nachrichten **blenden sich aus** (15 s bis 5 min oder nie), ohne neue Nachrichten verschwindet auch der Hintergrund
+- von Moderatoren gelöschte Nachrichten und gesperrte Nutzer verschwinden auch im Overlay
+- Breite und Höhe einstellbar · bleibt auch ohne laufendes Spiel sichtbar · anfangs ausgeschaltet
+
+</td>
+  </tr>
+</table>
+
+Alle Overlays (außer dem Twitch-Chat) blenden sich automatisch aus, solange der Motor nicht läuft (abschaltbar).
 
 ## Installation
 
@@ -155,7 +174,7 @@ Alle Overlays blenden sich automatisch aus, solange der Motor nicht läuft (absc
 <img src="docs/img/einstellungen.png" width="360" align="right" alt="Einstellungsfenster">
 
 Im **Einstellungsfenster** schaltest du jedes Overlay ein oder aus und stellst **Größe** und **Hintergrund-Deckkraft**
-ein. Dazu wählst du die Sprache, die Spalten der Standings, die Dashboard-Seiten (links / rechts / aus), die Radar-Reichweite und die
+ein. Dazu wählst du die Sprache, die Spalten der Standings, die Dashboard-Seiten (links / rechts / aus), die Radar-Reichweite, den Twitch-Kanal und die
 Einheit (km/h oder mph). Positionen und Einstellungen werden gespeichert (`%APPDATA%\dbDash\settings.json`).
 
 **Tasten & Lenkradknöpfe:** Alle Aktionen lassen sich neu belegen: „Zuweisen“ klicken und eine Taste oder einen Knopf
@@ -215,6 +234,7 @@ die Größe setzen:
 | Delta | `http://127.0.0.1:8182/delta.html` | 380 × 130 |
 | Dashboard | `http://127.0.0.1:8182/dash.html` | 860 × 500 |
 | Radar | `http://127.0.0.1:8182/radar.html` | 220 × 300 |
+| Twitch-Chat | `http://127.0.0.1:8182/chat.html` | 360 × 340 (wie eingestellt) |
 
 Die Größen hängen von Zeilen- und Spaltenzahl ab – bei Bedarf anpassen.
 

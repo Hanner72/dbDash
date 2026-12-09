@@ -3,7 +3,9 @@
   const params = new URLSearchParams(location.search);
   const isWin = params.get('win') === '1';
   const id = params.get('id') || document.body.dataset.overlay;
-  const stateFns = [], configFns = [];
+  const stateFns = [], configFns = [], msgFns = {};
+  // <body data-always>: Overlay unabhängig vom Spiel zeigen (z. B. Twitch-Chat) – nicht bei „kein Spiel“/Motor aus ausblenden
+  const always = document.body && 'always' in document.body.dataset;
   let ws = null, config = null, lastState = null;
   let strings = {}, lang = '';
 
@@ -30,8 +32,8 @@
       const m = JSON.parse(e.data);
       if (m.type === 'state') {
         lastState = m.state;
-        document.body.classList.toggle('offline', !m.state.connected);
-        updateEngine(m.state);
+        if (!always) { document.body.classList.toggle('offline', !m.state.connected); updateEngine(m.state); }
+        else document.body.classList.remove('offline');
         // ausgeblendet (Motor aus / kein iRacing): nichts berechnen und nichts zeichnen
         const b = document.body.classList;
         if (!b.contains('edit') && (b.contains('engineoff') || b.contains('offline'))) return;
@@ -41,6 +43,8 @@
         if (m.strings && m.lang !== lang) { strings = m.strings; lang = m.lang; applyI18n(); }
         applyConfig();
         for (const f of configFns) f(m.config, m);
+      } else if (msgFns[m.type]) {
+        for (const f of msgFns[m.type]) f(m);
       }
     };
     ws.onclose = () => { document.body.classList.add('offline'); setTimeout(connect, 1000); };
@@ -93,6 +97,8 @@
     get lang() { return lang; },
     onState: (f) => stateFns.push(f),
     onConfig: (f) => configFns.push(f),
+    // weitere Nachrichten vom Hauptprogramm, z. B. PW.onMessage('chat', (m) => …)
+    onMessage: (type, f) => (msgFns[type] = msgFns[type] || []).push(f),
     get config() { return config; },
     get state() { return lastState; },
     send: (m) => ws && ws.readyState === 1 && ws.send(JSON.stringify(m)),
