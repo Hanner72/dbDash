@@ -1,0 +1,92 @@
+# dbDash – Release automatisch bauen und veröffentlichen
+#
+# Ablauf: Version in package.json erhöhen, auf main pushen → GitHub baut auf einem Windows-Rechner:
+#   1. Tests (npm test)            – schlägt einer fehl, wird NICHTS veröffentlicht
+#   2. README-Bilder (npm run screenshots) – nur NEUE Bilder werden zurück nach main committet
+#   3. Programm bauen (npm run build) → dbDash-<version>-win64.zip
+#   4. Release v<version> mit der ZIP anlegen → der Update-Knopf in dbDash findet es
+# Release-Text: build/release-notes/<version>.md (falls vorhanden), sonst die Commit-Nachricht.
+# Gibt es das Release zu dieser Version schon, passiert nichts. Von Hand starten: Actions → Release → Run workflow.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [package.json, build/release-notes/**, .github/workflows/release.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version lesen
+        id: v
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" > /dev/null 2>&1; then
+            echo "Release v$V gibt es schon – nichts zu tun."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.v.outputs.skip == 'false'
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Abhängigkeiten
+        if: steps.v.outputs.skip == 'false'
+        run: npm ci
+
+      - name: Tests
+        if: steps.v.outputs.skip == 'false'
+        run: npm test
+
+      # README-Bilder in echtem Windows/Electron. Schlägt das fehl, wird trotzdem gebaut.
+      - name: README-Bilder
+        if: steps.v.outputs.skip == 'false'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: npm run screenshots
+
+      - name: Neue README-Bilder nach main
+        if: steps.v.outputs.skip == 'false'
+        continue-on-error: true
+        shell: bash
+        run: |
+          NEW=$(git ls-files --others --exclude-standard docs/img)
+          if [ -z "$NEW" ]; then echo "keine neuen Bilder"; exit 0; fi
+          echo "$NEW"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $NEW
+          git commit -m "README-Bilder für v${{ steps.v.outputs.version }}"
+          git pull --rebase origin main && git push origin HEAD:main
+
+      - name: Programm bauen
+        if: steps.v.outputs.skip == 'false'
+        run: npm run build
+
+      - name: Release veröffentlichen
+        if: steps.v.outputs.skip == 'false'
+        shell: bash
+        run: |
+          V=${{ steps.v.outputs.version }}
+          ZIP="dist/dbDash-$V-win64.zip"
+          test -f "$ZIP" || { echo "ZIP fehlt: $ZIP"; exit 1; }
+          NOTES="build/release-notes/$V.md"
+          if [ ! -f "$NOTES" ]; then git log -1 --format=%B -- package.json | grep -v '^Co-Authored-By' > notes.md; NOTES=notes.md; fi
+          gh release create "v$V" "$ZIP" --title "dbDash $V" --notes-file "$NOTES" --target "$(git rev-parse HEAD)"

@@ -22,6 +22,10 @@ hauptsächlich PHP/HTML/MySQL – Erklärungen daher praxisnah, ohne Node/Electr
 - `npm run icons` – Programmsymbol (`build/icon.svg` → `build/icon.ico`, `web/assets/icon.png`) und Stream-Deck-Grafiken
   (`grafiken/*.svg` → PNGs) neu erzeugen. Läuft in Electron; in VS Code ggf. `ELECTRON_RUN_AS_NODE` leeren.
 - Version in `package.json` erhöhen, bevor gebaut und weitergegeben wird.
+- **Release automatisch** (`.github/workflows/release.yml`): Version erhöhen + Release-Text `build/release-notes/<version>.md`
+  (zweisprachig „Deutsch / English“ wie bisher) → auf main pushen. GitHub baut auf Windows: Tests → README-Bilder (nur neue
+  werden nach main committet) → `npm run build` → Release `v<version>` mit ZIP. Vorhandenes Release = nichts passiert.
+  Push von diesem Server: Remote `git@github-dbdash:…` (Deploy-Key `~/.ssh/dbdash_deploy`).
 
 ## Architektur
 - **Electron** (Chromium + Node). Hauptprozess `src/main.js`: Fenster, Tray, Einstellungen, HTTP-Server + WebSocket
