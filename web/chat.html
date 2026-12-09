@@ -10,7 +10,7 @@
   body.quiet:not(.edit) #root { background-color: transparent; border-color: transparent; }
   body.quiet:not(.edit) .pw-mark { opacity: 0; }
   #list {
-    position: absolute; inset: 0; padding: 8px 10px; overflow: hidden;
+    position: absolute; inset: 16px 0 0; padding: 0 10px 8px; overflow: hidden; /* oben Platz für das Logo */
     display: flex; flex-direction: column; justify-content: flex-end; gap: 3px;
     /* oben weich auslaufen lassen, statt Zeilen hart abzuschneiden */
     -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px);

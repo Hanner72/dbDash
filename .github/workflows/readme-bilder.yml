@@ -7,7 +7,7 @@ name: README-Bilder
 on:
   push:
     branches: [main]
-    paths: [video/screenshots.js, video/studio.html, video/record.js, .github/workflows/readme-bilder.yml]
+    paths: [video/screenshots.js, video/studio.html, video/record.js, docs/img/**, .github/workflows/readme-bilder.yml]
   workflow_dispatch:
 
 permissions:
