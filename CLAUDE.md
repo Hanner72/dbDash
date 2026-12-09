@@ -25,6 +25,7 @@ hauptsächlich PHP/HTML/MySQL – Erklärungen daher praxisnah, ohne Node/Electr
 - **Release automatisch** (`.github/workflows/release.yml`): Version erhöhen + Release-Text `build/release-notes/<version>.md`
   (zweisprachig „Deutsch / English“ wie bisher) → auf main pushen. GitHub baut auf Windows: Tests → README-Bilder (nur neue
   werden nach main committet) → `npm run build` → Release `v<version>` mit ZIP. Vorhandenes Release = nichts passiert.
+  README-Bilder allein: `.github/workflows/readme-bilder.yml` (bei Änderung von `video/screenshots.js` oder von Hand).
   Push von diesem Server: Remote `git@github-dbdash:…` (Deploy-Key `~/.ssh/dbdash_deploy`).
 
 ## Architektur
