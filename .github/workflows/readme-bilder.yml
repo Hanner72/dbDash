@@ -13,11 +13,15 @@ on:
 permissions:
   contents: write
 
-concurrency: readme-bilder
+# neuer Lauf bricht einen laufenden ab (z. B. einen hängenden nach einem Fehler)
+concurrency:
+  group: readme-bilder
+  cancel-in-progress: true
 
 jobs:
   bilder:
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -26,6 +30,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Bilder erzeugen
+        timeout-minutes: 10
         shell: bash
         run: set +e +o pipefail; npm run screenshots 2>&1 | tee shots.log; test ${PIPESTATUS[0]} -eq 0 || { echo "::error title=README-Bilder::$(tail -5 shots.log | tr '\n' ' ')"; exit 1; }
       - name: Neue Bilder nach main
